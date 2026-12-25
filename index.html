@@ -48,6 +48,15 @@ button:disabled{visibility:hidden}
 #msg{font:italic 500 1.45rem/1.3 'Cormorant Garamond',Georgia,serif;animation:rise 1s ease both}
 nav{pointer-events:none;padding-top:30px!important;background:linear-gradient(#f6efe400,var(--paper) 45%)}
 nav.flat{background:none}
+#fest{position:absolute;inset:0;z-index:35;background:#140a1cf2;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#fest[hidden]{display:none}
+#fc{position:absolute;inset:0;width:100%;height:100%}
+#fest h2{position:relative;font-size:clamp(2.8rem,13vw,4.2rem);line-height:1.1;margin:0}
+#close{position:absolute;bottom:24px}
+#more{visibility:hidden;align-self:center;border:0;background:none;color:var(--rose);font-weight:500;padding:4px}
+#more.show{visibility:visible}
+#more::after{content:"";display:block;width:10px;height:10px;margin:0 auto;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);animation:bob .8s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 6px}}
 nav button{pointer-events:auto}
 .page:not(.cover){padding:52px 40px 120px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E")}
 .lead{font:500 1.2rem/1.45 'Cormorant Garamond',Georgia,serif;margin-bottom:12px}
@@ -81,7 +90,7 @@ nav button{pointer-events:auto}
 <canvas class="orn" aria-hidden="true"></canvas>
 <h2>Портрет героини</h2>
 <p class="lead">Есть редкое умение: превращать обычный дом в место, где легко дышится. У Юлии это получается само собой.</p>
-<div class="row"><b>1</b><p>Идеальное утро начинает со стакана тёплой воды.</p></div>
+<div class="row"><b>1</b><p>Идеальное утро начинается со стакана тёплой воды.</p></div>
 <div class="row"><b>2</b><p>Всегда выслушает и поддержит.</p></div>
 <div class="row"><b>3</b><p>Успевает миллион дел сразу. Редакция до сих пор не поняла как.</p></div>
 <div class="row"><b>4</b><p>Умеет создать уют, в котором хорошо и людям, и растениям.</p></div>
@@ -124,15 +133,17 @@ nav button{pointer-events:auto}
 <p style="--d:3">Люблю тебя, даже когда редко говорю об этом вслух.</p>
 <p style="--d:4">С днём рождения! Пусть этот год подарит тебе здоровье, новые поездки и побольше времени для себя.</p>
 <p style="--d:5;text-align:right"><i>Твой сын,<br>он же сонный поздравитель</i></p>
+<p style="--d:6;text-align:center;margin-bottom:12px"><button id="party">Запустить праздничный салют</button></p>
 <p style="--d:6;text-align:center"><button id="back">Вернуться в сад</button></p>
 </section>
-<nav><button id="prev">Назад</button><button id="next">Открыть выпуск</button></nav>
+<nav><button id="prev">Назад</button><button id="more">Ещё ниже</button><button id="next">Открыть выпуск</button></nav>
 <div id="garden" role="button" tabindex="0" aria-label="Коснись, чтобы вырастить пион">
 <canvas id="gc" aria-hidden="true"></canvas>
 <div id="hello"><h2 class="gold">Доброе утро, мама</h2><p id="msg" aria-live="polite">Коснись экрана, и начнётся рассвет</p><div id="bar"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div id="low"><button id="open" hidden>Открыть спецвыпуск</button><button id="skip">Пропустить к выпуску</button></div>
 </div>
 <button id="snd" aria-pressed="true">Звук включён</button>
+<div id="fest" hidden><canvas id="fc" aria-hidden="true"></canvas><h2 class="gold">С днём рождения, Юлия!</h2><button id="close">Вернуться к письму</button></div>
 </main>
 <script>
 const $=id=>document.getElementById(id),pages=[...document.querySelectorAll('.page')];
@@ -278,6 +289,56 @@ function garden(){
   gd.onclick=tap;
   gd.onkeydown=e=>{if(e.target===gd&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap()}};
 }
+let raf,bus;
+function birthday(){
+  if(muted)return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+    bus=audio.createGain();bus.connect(audio.destination);
+    const echo=audio.createDelay(),fb=audio.createGain();echo.delayTime.value=.23;fb.gain.value=.25;
+    bus.connect(echo);echo.connect(fb);fb.connect(echo);fb.connect(audio.destination);
+    const B=.56,t0=audio.currentTime+.3;
+    const key=(f,at,len,vol)=>[[1,1,1],[2,.45,.6],[3,.2,.4],[4.16,.08,.2]].forEach(([m,v,d])=>{
+      const o=audio.createOscillator(),g=audio.createGain(),t=t0+at*B,end=t+(len*B+1.3)*d;
+      o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*v,t+.008);g.gain.exponentialRampToValueAtTime(.001,end);
+      o.connect(g).connect(bus);o.start(t);o.stop(end+.05);
+    });
+    const G=392,A=440,H=493.9,C=523.3,D=587.3,E=659.3,F=698.5,G2=784;
+    let at=0;
+    [[G,.75],[G,.25],[A,1],[G,1],[C,1],[H,2],[G,.75],[G,.25],[A,1],[G,1],[D,1],[C,2],[G,.75],[G,.25],[G2,1],[E,1],[C,1],[H,1],[A,1],[F,.75],[F,.25],[E,1],[C,1],[D,1],[C,3]].forEach(([f,len])=>{key(f,at,len,.16);at+=len});
+    const Cm=[130.8,329.6,392],Gm=[98,293.7,392],Fm=[87.3,349.2,440];
+    [Cm,Gm,Gm,Cm,Cm,Fm,Cm,Cm].forEach((chord,i)=>chord.forEach((f,k)=>key(f,1+i*3+k,3-k,k?.045:.09)));
+  }catch(e){}
+}
+function celebrate(){
+  $('fest').hidden=false;birthday();
+  if(still)return;
+  const [x,w,h]=setup($('fc')),sparks=[],rockets=[],start=performance.now(),colors=['#f7d77e','#ff7aa8','#fff2d0','#c79bff','#ff9d6b'];
+  const pick=()=>colors[Math.random()*colors.length|0];
+  const bits=Array.from({length:90},()=>({x:Math.random()*w,y:-Math.random()*h,v:1+Math.random()*2,a:Math.random()*6,c:pick()}));
+  let next=0;
+  (function frame(now){
+    const age=now-start;
+    x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,0,w,h);
+    x.globalCompositeOperation='source-over';
+    if(age>next&&age<15000){next=age+500;rockets.push({x:w*(.15+Math.random()*.7),y:h,to:h*(.12+Math.random()*.4),c:pick()})}
+    for(let i=rockets.length;i--;){
+      const r=rockets[i];r.y-=Math.max(3,(r.y-r.to)*.07);
+      x.fillStyle='#fff2d0';x.fillRect(r.x,r.y,2.5,8);
+      if(r.y<=r.to+3){rockets.splice(i,1);for(let k=0;k<64;k++){const a=k*.098+Math.random()*.1,v=k%2?2+Math.random():4+Math.random();sparks.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:r.c})}}
+    }
+    for(let i=sparks.length;i--;){
+      const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.965;p.vy=p.vy*.965+.045;p.l-=.012;
+      if(p.l<=0){sparks.splice(i,1);continue}
+      x.globalAlpha=p.l;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2,0,7);x.fill();
+    }
+    x.globalAlpha=1;
+    bits.forEach(b=>{b.y+=b.v;b.a+=.07;if(b.y>h&&age<15000)b.y=-10;x.save();x.translate(b.x+Math.sin(b.a)*14,b.y);x.rotate(b.a);x.fillStyle=b.c;x.fillRect(-4,-2,8,4*Math.abs(Math.cos(b.a))+1);x.restore()});
+    raf=requestAnimationFrame(frame);
+  })(start);
+}
+$('party').onclick=celebrate;
+$('close').onclick=()=>{cancelAnimationFrame(raf);if(bus)bus.disconnect();$('fest').hidden=true};
 function foil(box){
   const cv=document.createElement('canvas');cv.tabIndex=0;cv.setAttribute('aria-label','Стереть фольгу');box.append(cv);
   const [x,w,h]=setup(cv),g=x.createLinearGradient(0,0,w,h);
@@ -303,6 +364,8 @@ function turn(i){show(i);[523,659,784].forEach((f,k)=>note(f*(i===3?1.335:1),k*.
 $('next').onclick=()=>turn(cur===pages.length-1?0:cur+1);
 $('prev').onclick=()=>turn(cur-1);
 show(0);
+setInterval(()=>{const p=pages[cur];$('more').classList.toggle('show',p.scrollHeight-p.clientHeight-p.scrollTop>40)},300);
+$('more').onclick=()=>pages[cur].scrollBy({top:pages[cur].clientHeight*.6,behavior:'smooth'});
 document.fonts.ready.then(()=>{
   garden();
   document.querySelectorAll('.foil').forEach(foil);
